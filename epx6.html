@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Weather App</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 400px;
+      margin: auto;
+      padding: 1rem;
+    }
+    input, button {
+      padding: 0.5rem;
+      font-size: 1rem;
+      margin-right: 0.5rem;
+    }
+    #weather {
+      margin-top: 1rem;
+      padding: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background-color: #f9f9f9;
+    }
+    .error {
+      color: red;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Weather App</h1>
+  <input type="text" id="cityInput" placeholder="Enter city name" />
+  <button id="fetchBtn">Get Weather</button>
+  <div id="weather"></div>
+
+  <script>
+    const apiKey = 'YOUR_OPENWEATHERMAP_API_KEY'; // Replace with your API key
+    const weatherDiv = document.getElementById('weather');
+    const cityInput = document.getElementById('cityInput');
+    const fetchBtn = document.getElementById('fetchBtn');
+
+    // Fetch weather data asynchronously
+    async function fetchWeather(city) {
+      try {
+        if (!city) {
+          throw new Error('Please enter a city name.');
+        }
+        const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${apiKey}&units=metric`;
+        const response = await fetch(url);
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || 'City not found or API error.');
+        }
+        const data = await response.json();
+        displayWeather(data);
+        localStorage.setItem('lastCity', city);
+      } catch (error) {
+        displayError(error.message);
+      }
+    }
+
+    // Display weather data in the page
+    function displayWeather(data) {
+      weatherDiv.innerHTML = `
+        <h2>Weather in ${data.name}, ${data.sys.country}</h2>
+        <p>Temperature: ${data.main.temp} °C</p>
+        <p>Feels like: ${data.main.feels_like} °C</p>
+        <p>Condition: ${data.weather[0].description}</p>
+        <p>Humidity: ${data.main.humidity}%</p>
+        <p>Wind Speed: ${data.wind.speed} m/s</p>
+        ${data.rain && data.rain['1h'] ? `<p>Rain (last 1h): ${data.rain['1h']} mm</p>` : ''}
+      `;
+      weatherDiv.classList.remove('error');
+    }
+
+    // Display error message
+    function displayError(message) {
+      weatherDiv.innerHTML = `<p class="error">${message}</p>`;
+      weatherDiv.classList.add('error');
+    }
+
+    // Attach event listener to button
+    fetchBtn.addEventListener('click', () => {
+      const city = cityInput.value.trim();
+      fetchWeather(city);
+    });
+
+    // On page load, fetch weather for the last searched city if available
+    window.addEventListener('load', () => {
+      const lastCity = localStorage.getItem('lastCity');
+      if (lastCity) {
+        cityInput.value = lastCity;
+        fetchWeather(lastCity);
+      }
+    });
+  </script>
+</body>
+</html>
